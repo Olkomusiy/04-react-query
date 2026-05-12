@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import ReactPaginate from 'react-paginate';
 import { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import SearchBar from '../SearchBar/SearchBar';
 import MovieGrid from '../MovieGrid/MovieGrid';
@@ -19,10 +20,12 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isSuccess } = useQuery({
     queryKey: ['movies', query, page],
     queryFn: () => fetchMovies(query, page),
     enabled: query !== '',
+
+    placeholderData: (previousData) => previousData,
   });
 
   const movies = data?.results || [];
@@ -33,14 +36,20 @@ export default function App() {
     setPage(1);
   };
 
+  useEffect(() => {
+    if (isSuccess && query && movies.length === 0) {
+      toast.error('No movies found for your request');
+    }
+  }, [isSuccess, movies, query]);
+
   return (
     <div style={{ padding: 20 }}>
+      <Toaster position="top-right" />
+
       {/* SEARCH */}
       <SearchBar onSubmit={handleSearch} />
 
-      <Toaster position="top-right" />
-
-      {/* LOADER */}
+      {/* LOADING */}
       {isLoading && <Loader />}
 
       {/* ERROR */}
